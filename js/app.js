@@ -79,6 +79,7 @@ let isGameOver = false; // blocks input
 let analysisResult = null;
 let isReplaying = false;
 let modalTimeout = null;
+const remainingWordsHintDurationMs = 3000;
 
 let lockedLetters = [null, null, null, null, null]; // fixed, correct letters carried over
 // In hard mode, prevent reusing yellow letters at the same position
@@ -603,7 +604,7 @@ function showRemainingSolutions() {
 		return;
 	}
 	const count = remainingSolutions.length;
-	showModal(`Verbleibende Lösungswörter: ${count}`, 1500);
+	showModal(`Verbleibende Lösungswörter: ${count}`, remainingWordsHintDurationMs);
 }
 
 function applyHardModeStateToRow(rowEl) {
@@ -1663,7 +1664,7 @@ globalThis.wortsel.initGame();
  * - AUTO_RELOAD_ON_SW_UPDATE: reload page once after an update
  -------------------------------------------------------------------------------------------------- */
 const USE_SERVICE_WORKER = true;
-const SERVICE_WORKER_VERSION = "2026-10-10-v1";
+const SERVICE_WORKER_VERSION = "2026-11-19-v1";
 const AUTO_RELOAD_ON_SW_UPDATE = false;
 
 /* --------------------------------------------------------------------------------------------------
