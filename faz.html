@@ -36,11 +36,16 @@
 		<div id="howToIcon">
 			<img alt="Hilfe-Symbol" src="img/faz/Icon-Anleitung.svg">Anleitung
 		</div>
-		<div id="statsIcon">
-			<span>Statistik</span><img alt="Statistik-Symbol" src="img/faz/icon-trophy.svg">
-		</div>
-		<div id="settingsIcon" data-allow-during-game="true">
-			Einstellungen<img alt="Einstellungen-Symbol" src="img/faz/Setting.svg">
+		<div id="headerActions">
+			<div id="statsIcon">
+				<span>Statistik</span><img alt="Statistik-Symbol" src="img/faz/icon-trophy.svg">
+			</div>
+			<div id="historyIcon">
+				<span>Historie</span><img alt="Spielhistorie-Symbol" src="img/faz/Icon-Historie.svg">
+			</div>
+			<div id="settingsIcon" data-allow-during-game="true">
+				<span>Einstellungen</span><img alt="Einstellungen-Symbol" src="img/faz/Setting.svg">
+			</div>
 		</div>
 	</header>
 	<main>
@@ -168,6 +173,75 @@
 				<div class="stats-count">0</div>
 			</li>
 		</ul>
+		<div class="close"><img src="img/faz/close.svg" alt=""></div>
+	</aside>
+	<aside id="history" class="hidden">
+		<h2>Spielhistorie</h2>
+		<div class="history-navigation">
+			<button id="historyPrevious" type="button"><img src="img/arrow_back.svg" alt="Älteres Spiel"></button>
+			<span id="historyPosition"></span>
+			<button id="historyNext" type="button"><img src="img/arrow_forward.svg" alt="Neueres Spiel"></button>
+		</div>
+		<p id="historyEmptyMessage" class="hidden">Noch keine abgeschlossenen Spiele</p>
+		<div id="historyGame">
+			<div id="historyBoard">
+				<div class="row">
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+				</div>
+				<div class="row">
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+				</div>
+				<div class="row">
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+				</div>
+				<div class="row">
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+				</div>
+				<div class="row">
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+				</div>
+				<div class="row">
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+					<div class="letter"></div>
+				</div>
+			</div>
+			<div class="history-meta">
+				<p><span id="historyPlayedAt"></span> <span>&middot;</span> <span id="historySolution"></span></p>
+			</div>
+			<div id="historyAnalysis" class="hidden">
+				<div id="historyEfficiencyRow" class="analysis-row">
+					<span>Effizienz</span>
+					<span id="historyEfficiencyValue" class="analysis-value"></span>
+				</div>
+				<div id="historyLuckRow" class="analysis-row">
+					<span>Glück</span>
+					<span id="historyLuckValue" class="analysis-value"></span>
+				</div>
+			</div>
+		</div>
 		<div class="close"><img src="img/faz/close.svg" alt=""></div>
 	</aside>
 	<aside id="stats" class="hidden">

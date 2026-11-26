@@ -104,7 +104,7 @@
   }
 
   header {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr;
     column-gap: 2vmin;
     border: var(--border-standard);
     border-bottom: none;
@@ -121,18 +121,17 @@
     cursor: pointer;
   }
 
-  header div:hover {
+  header #headerActions {
+    gap: 2em;
+    cursor: default;
+  }
+
+  header div:not(#headerActions):hover {
     opacity: 0.7;
   }
 
-  header > #statsIcon {
+  header > #headerActions {
     grid-column: 2;
-    justify-self: center;
-  }
-
-  header > #settingsIcon {
-    grid-column: 3;
-    justify-self: end;
   }
 
   header img,
@@ -143,6 +142,25 @@
 
   aside {
     max-width: 335px;
+  }
+
+  #historyBoard .letter,
+  #howTo .letter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #historyBoard .letter {
+    width: min(2.5rem, 10vmin);
+    height: min(2.5rem, 10vmin);
+    margin: min(0.2rem, 0.6vmin);
+    padding: 0.1rem;
+    font-size: min(1.8rem, 7vmin);
+  }
+
+  .history-navigation button {
+    width: auto;
   }
 
   .close img {
@@ -212,6 +230,12 @@
     height: 0.8em;
     border: solid var(--main-font-color);
     border-width: 0 1px 1px 0;
+  }
+
+  @media only screen and (max-width: 600px) {
+    #headerActions span {
+      display: none;
+    }
   }
 
   @media only screen and (max-width: 450px) and (orientation: portrait) {
