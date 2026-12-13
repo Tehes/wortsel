@@ -1,6 +1,7 @@
 {
     "short_name": "Wortsel",
     "name": "Wortsel",
+    "description": "Errate ein Wort mit fünf Buchstaben in sechs Versuchen und nutze die farbigen Hinweise, um der Lösung näherzukommen.",
     "icons": [
         {
             "src": "icons/180x180.png",
