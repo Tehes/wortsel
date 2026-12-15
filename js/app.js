@@ -12,7 +12,7 @@ import { initServiceWorker } from "./service-worker-registration.js";
  * - AUTO_RELOAD_ON_SW_UPDATE: reload page once after an update
  -------------------------------------------------------------------------------------------------- */
 const USE_SERVICE_WORKER = true;
-const SERVICE_WORKER_VERSION = "2026-12-15-v3";
+const SERVICE_WORKER_VERSION = "2026-12-15-v4";
 const AUTO_RELOAD_ON_SW_UPDATE = false;
 
 /* --------------------------------------------------------------------------------------------------
@@ -54,8 +54,7 @@ const analysisEfficiencyValue = analysisBlock?.querySelector(
 const analysisLuckValue = analysisBlock?.querySelector("[data-analysis=\"luck\"]");
 const resumeSection = document.querySelector("#resume");
 const resumeContinueBtn = document.querySelector("#resume-continue");
-const backdrop = document.querySelector(".backdrop");
-const closeIcons = document.querySelectorAll(".close");
+const dialogs = [...document.querySelectorAll("dialog")];
 const wholeWordsCheckbox = document.querySelector("#wholeWords");
 const remainingWordsCheckbox = document.querySelector("#remainingWords");
 
@@ -89,6 +88,7 @@ const firstVisit = JSON.parse(
 let isGameOver = false; // blocks input
 let analysisResult = null;
 let isReplaying = false;
+let enterPressedInGame = false;
 let modalTimeout = null;
 const remainingWordsHintDurationMs = 3000;
 
@@ -330,7 +330,13 @@ function updateActiveLetter() {
  * Handles key presses from both physical and on-screen keyboards.
  */
 function typeKey(event) {
-	if (isGameOver) return;
+	if (isGameOver || getOpenDialog()) {
+		return;
+	}
+	// Enter can close a dialog on keydown, before the game receives keyup.
+	if (event.type === "keyup" && event.key === "Enter" && !enterPressedInGame) {
+		return;
+	}
 	const keyEl = event.target?.closest(".key");
 	const pressedKey = (keyEl?.textContent || event.key || "").trim().toLowerCase();
 	if (!pressedKey) return;
@@ -458,12 +464,14 @@ function typeKey(event) {
 }
 
 function handleVirtualKeyFeedback(event) {
-	if (isGameOver) return;
+	if (isGameOver || (event.type === "keydown" && getOpenDialog())) {
+		return;
+	}
 	let key = event.key.toLowerCase();
 	if (key === "backspace") {
 		key = "back";
 	} else if (key === "enter") {
-		key = "enter";
+		enterPressedInGame = event.type === "keydown";
 	}
 
 	const virtualKey = Array.from(document.querySelectorAll(".key"))
@@ -730,19 +738,33 @@ function showModal(text, duration) {
 	}
 }
 
-function toggleWindow(element) {
+function getOpenDialog() {
+	return dialogs.find((dialog) => dialog.open);
+}
+
+function openDialog(dialog) {
+	if (dialog.open) {
+		return;
+	}
+	getOpenDialog()?.close();
+	enterPressedInGame = false;
+	// Keep timed messages above the native backdrop, including ones already visible.
+	dialog.append(modalElement);
+	dialog.showModal();
+	dialog.focus();
+}
+
+function openSettings() {
 	const correctLetters = rowElements[activeRow]?.querySelectorAll(".correct") ?? [];
 	if (
 		activeRow > 0 &&
 		activeRow < 6 &&
 		correctLetters.length !== 5 &&
-		element.id === "settings" &&
 		settingsIcon.dataset.allowDuringGame !== "true"
 	) {
 		showModal("Nicht während des Spiels möglich", 1000);
 	} else {
-		element.classList.toggle("hidden");
-		backdrop.classList.toggle("hidden");
+		openDialog(settingsSection);
 	}
 }
 
@@ -846,7 +868,7 @@ function recordPersonalStatsEfficiency(efficiency) {
 	stats.efficiencyCount++;
 	savePersonalStats(stats);
 
-	if (!personalStatsSection.classList.contains("hidden")) {
+	if (personalStatsSection.open) {
 		renderPersonalStats();
 	}
 }
@@ -903,8 +925,7 @@ function renderPersonalStats(stats = getPersonalStats()) {
 		countElement.textContent = `${pct}%`;
 	});
 
-	personalStatsSection.classList.remove("hidden");
-	backdrop.classList.remove("hidden");
+	openDialog(personalStatsSection);
 }
 
 function openPersonalStats() {
@@ -919,12 +940,7 @@ function resetGame() {
 	const letters = document.querySelectorAll("main .letter");
 	const keys = document.querySelectorAll(".key");
 
-	howToSection.classList.add("hidden");
-	settingsSection.classList.add("hidden");
-	statsSection.classList.add("hidden");
-	personalStatsSection?.classList.add("hidden");
-	backdrop.classList.add("hidden");
-	resumeSection.classList.add("hidden");
+	getOpenDialog()?.close();
 
 	letters.forEach((letter) => {
 		letter.textContent = "";
@@ -938,10 +954,6 @@ function resetGame() {
 	lockedLetters = [null, null, null, null, null];
 	yellowBans = new Map();
 	remainingSolutions = solutionCandidates.slice();
-
-	statsSection.classList.add("hidden");
-	personalStatsSection?.classList.add("hidden");
-	backdrop.classList.add("hidden");
 
 	resetAnalysisBlock();
 
@@ -1055,8 +1067,7 @@ function renderCommunityStats(dist, { myResult, analysis } = {}) {
 		fill.style.width = "0%";
 	});
 
-	statsSection.classList.remove("hidden");
-	backdrop.classList.remove("hidden");
+	openDialog(statsSection);
 
 	void statsSection.offsetWidth;
 
@@ -1255,8 +1266,7 @@ function openHistory() {
 	historyEntries = readGameHistory();
 	historyIndex = 0;
 	renderHistoryGame();
-	historySection.classList.remove("hidden");
-	backdrop.classList.remove("hidden");
+	openDialog(historySection);
 }
 
 function changeHistoryGame(direction) {
@@ -1504,7 +1514,7 @@ function updateHistoryAnalysis(id, data) {
 	if (luck !== null) entry.luck = luck;
 	saveGameHistory(entries);
 
-	if (historySection && !historySection.classList.contains("hidden")) {
+	if (historySection?.open) {
 		historyEntries = entries;
 		renderHistoryGame();
 	}
@@ -1549,8 +1559,8 @@ function continueResume() {
 	if (!viaChallenge && data.solution) {
 		solution = data.solution.toLowerCase();
 	}
+	resumeSection.close();
 	replayByTyping(data.guesses);
-	toggleWindow(resumeSection);
 }
 
 /* --------------------------------------------------------------------------------------------------
@@ -1560,8 +1570,7 @@ function initGame() {
 	purgeExpiredChallengeStates();
 
 	if (firstVisit === true) {
-		howToSection.classList.remove("hidden");
-		backdrop.classList.remove("hidden");
+		openDialog(howToSection);
 		localStorage.setItem("wortsel_firstVisit", JSON.stringify(false));
 	}
 
@@ -1574,25 +1583,30 @@ function initGame() {
 	shareBtn?.addEventListener("click", shareChallenge, false);
 	resumeContinueBtn?.addEventListener("click", continueResume, false);
 
-	howToIcon.addEventListener("click", () => toggleWindow(howToSection), false);
-	settingsIcon.addEventListener("click", () => toggleWindow(settingsSection), false);
+	howToIcon.addEventListener("click", () => openDialog(howToSection), false);
+	settingsIcon.addEventListener("click", openSettings, false);
 	statsIcon?.addEventListener("click", openPersonalStats, false);
 	historyIcon?.addEventListener("click", openHistory, false);
 	historyPreviousButton?.addEventListener("click", () => changeHistoryGame(1), false);
 	historyNextButton?.addEventListener("click", () => changeHistoryGame(-1), false);
-	closeIcons.forEach((icon) => {
-		icon.addEventListener("click", () => {
-			toggleWindow(icon.parentElement);
-		}, false);
-	});
-
-	backdrop.addEventListener("click", () => {
-		[howToSection, settingsSection, statsSection, personalStatsSection, historySection, resumeSection].forEach((section) => {
-			if (section && !section.classList.contains("hidden")) {
-				toggleWindow(section);
+	dialogs.forEach((dialog) => {
+		dialog.querySelector(".close").addEventListener("click", () => dialog.close());
+		dialog.addEventListener("click", (event) => {
+			if (event.target !== dialog) {
+				return;
+			}
+			const { left, right, top, bottom } = dialog.getBoundingClientRect();
+			const { clientX, clientY } = event;
+			if (clientX < left || clientX > right || clientY < top || clientY > bottom) {
+				dialog.close();
 			}
 		});
-	}, false);
+		dialog.addEventListener("close", () => {
+			if (!dialog.open && dialog.contains(modalElement)) {
+				document.body.append(modalElement);
+			}
+		});
+	});
 
 	wholeWordsCheckbox.addEventListener("change", saveSettings, false);
 	hardModeCheckbox.addEventListener("change", saveSettings, false);
@@ -1631,7 +1645,7 @@ function initGame() {
 	// If we have a saved game, show resume modal. Otherwise, fetch least-played solution.
 	(async () => {
 		if (localStorage.getItem(storageKey())) {
-			toggleWindow(resumeSection);
+			openDialog(resumeSection);
 		} else {
 			await fetchLeastPlayedSolution();
 		}

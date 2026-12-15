@@ -92,9 +92,8 @@
 			<div class="letter"></div>
 		</div>
 	</main>
-	<div class="backdrop hidden"></div>
 	<aside class="modal hidden"></aside>
-	<aside id="personalStats" class="hidden">
+	<dialog id="personalStats">
 		<h2>Persönliche Statistik</h2>
 		<div class="personal-stats-meta">
 			<div class="personal-stats-meta-item">
@@ -174,8 +173,8 @@
 			</li>
 		</ul>
 		<div class="close"><img src="img/faz/close.svg" alt=""></div>
-	</aside>
-	<aside id="history" class="hidden">
+	</dialog>
+	<dialog id="history">
 		<h2>Spielhistorie</h2>
 		<div class="history-navigation">
 			<button id="historyPrevious" type="button"><img src="img/arrow_back.svg" alt="Älteres Spiel"></button>
@@ -243,8 +242,8 @@
 			</div>
 		</div>
 		<div class="close"><img src="img/faz/close.svg" alt=""></div>
-	</aside>
-	<aside id="stats" class="hidden">
+	</dialog>
+	<dialog id="stats">
 		<h2>Spiel beendet</h2>
 		<p class="stats-meta"
 			data-text="Das Lösungswort {{SOLUTION}} wurde {{TOTAL}}-mal gespielt. So schnitten Sie im Vergleich zu anderen F.A.Z.-Lesern ab:">
@@ -318,8 +317,8 @@
 			<button class="button restart">Neues Spiel starten</button>
 		</div>
 		<div class="close"><img src="img/faz/close.svg" alt=""></div>
-	</aside>
-	<aside id="howTo" class="hidden">
+	</dialog>
+	<dialog id="howTo">
 		<h2>Anleitung</h2>
 		<p>
 			Erraten Sie das gesuchte Wort in 6 Versuchen. Tippen Sie ein Wort mit 5 Buchstaben
@@ -352,8 +351,8 @@
 		</div>
 		<p>Der Buchstabe "T" ist nicht im Wort enthalten.</p>
 		<div class="close"><img src="img/faz/close.svg" alt=""></div>
-	</aside>
-	<aside id="settings" class="hidden">
+	</dialog>
+	<dialog id="settings">
 		<h2>Einstellungen</h2>
 		<label class="option">Erlaube nur zulässige Wörter
 			<input id="wholeWords" type="checkbox">
@@ -369,8 +368,8 @@
 		<a href="https://www.threads.net/@tehes83">https://www.threads.net/@tehes83</a><br>
 		<a href="https://github.com/tehes">https://github.com/tehes</a>
 		<div class="close"><img src="img/faz/close.svg" alt=""></div>
-	</aside>
-	<aside id="resume" class="hidden">
+	</dialog>
+	<dialog id="resume">
 		<h2>Runde fortsetzen?</h2>
 		<p>Es gibt eine begonnene Runde für dieses Lösungswort. Diese Runde fortsetzen?</p>
 		<div class="resume-actions">
@@ -378,7 +377,7 @@
 			<button id="resume-continue" class="continue button">Fortsetzen</button>
 		</div>
 		<div class="close"><img src="img/BaselineClose.svg" alt=""></div>
-	</aside>
+	</dialog>
 	<section id="keyboard">
 		<div class="key">q</div>
 		<div class="key">w</div>

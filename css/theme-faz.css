@@ -135,11 +135,12 @@
   }
 
   header img,
-  aside img {
+  dialog img {
     width: 1.5em;
     height: 1.5em;
   }
 
+  dialog,
   aside {
     max-width: 335px;
   }

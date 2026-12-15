@@ -173,7 +173,7 @@
     justify-self: start;
   }
 
-  aside img {
+  dialog img {
     width: 30px;
     height: 30px;
     cursor: pointer;
@@ -301,11 +301,12 @@
     color: var(--highlight-font-color);
   }
 
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 500;
+  dialog::backdrop {
     background-color: var(--backdrop-bg-color);
+  }
+
+  dialog:focus {
+    outline: none;
   }
 
   .close {
@@ -314,12 +315,10 @@
     right: 1.5vmin;
   }
 
+  dialog,
   aside {
-    position: absolute;
-    z-index: 1000;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    border: none;
+    color: inherit;
     width: 63vmin;
     max-height: 90dvh;
     overflow-y: auto;
@@ -328,7 +327,7 @@
     box-shadow: var(--box-shadow);
   }
 
-  aside .row {
+  dialog .row {
     justify-content: flex-start;
   }
 
@@ -473,8 +472,11 @@
   }
 
   .modal {
+    position: fixed;
     top: 8%;
-    z-index: 1500;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
     width: initial;
     background-color: var(--modal-bg-color);
     color: var(--modal-font-color);
@@ -645,6 +647,7 @@
       font-size: 4vmin;
     }
 
+    dialog,
     aside {
       width: 88vmin;
       padding: 3vmin;
