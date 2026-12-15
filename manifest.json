@@ -4,6 +4,11 @@
     "description": "Errate ein Wort mit fünf Buchstaben in sechs Versuchen und nutze die farbigen Hinweise, um der Lösung näherzukommen.",
     "icons": [
         {
+            "src": "icons/favicon.svg",
+            "type": "image/svg+xml",
+            "sizes": "any"
+        },
+        {
             "src": "icons/180x180.png",
             "type": "image/png",
             "sizes": "180x180"
