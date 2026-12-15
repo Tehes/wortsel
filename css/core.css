@@ -559,6 +559,22 @@
     align-items: center;
   }
 
+  .credit .social {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .credit .social img {
+    display: block;
+    width: 24px;
+    height: 24px;
+    opacity: 0.8;
+  }
+
+  .credit .social a:active img {
+    opacity: 1;
+  }
+
   .resume-actions {
     display: flex;
     flex-direction: column;
@@ -572,6 +588,12 @@
   .continue {
     background-color: var(--color-correct);
     color: var(--highlight-font-color);
+  }
+
+  @media (hover: hover) {
+    .credit .social a:hover img {
+      opacity: 1;
+    }
   }
 
   @media only screen and (max-width: 450px) and (orientation: portrait) {
