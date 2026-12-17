@@ -363,6 +363,16 @@ When making changes, always provide:
 - SVGs may be used inline or via `<img>`, following existing project patterns.
 - Do not introduce build-time asset processing or optimization steps.
 
+### Favicon and App Icon Design
+
+- Keep Wortsel’s green tile W in both SVGs. Adjust spacing separately for each use.
+- Check `icons/favicon.svg` at 16×16 and 32×32 on light and dark backgrounds. Fill the available
+  space and keep the tiles distinct. Link the SVG in `index.html` without a PNG fallback.
+- Give `icons/app-icon.svg` an opaque white background covering the entire square. Leave corners
+  unrounded and keep all tiles inside a centered circle 80% of the icon width in diameter.
+- Export both [app PNGs](README.md#favicon-and-app-icons) directly from the app SVG. Use the
+  192×192 PNG as the Apple touch icon and omit its manifest purpose.
+
 ---
 
 ## Git Workflow (Scope)

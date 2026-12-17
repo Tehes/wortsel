@@ -112,6 +112,20 @@ FAZ). All brand assets in such deployments belong to their respective owners.
 - For Chrome, Edge, or Firefox: Select "Add to Home Screen."
 - For iOS: Open the page in Safari and use the "Share" menu to add it to the home screen.
 
+### Favicon and app icons
+
+Wortsel uses the same green tile W in two layouts. The favicon fills the browser tab icon area.
+The app icon leaves a white margin so system masks can crop the edges safely.
+
+| File | Use | Manifest purpose |
+| --- | --- | --- |
+| [favicon.svg](icons/favicon.svg) | Browser tabs and bookmarks | — |
+| [app-icon.svg](icons/app-icon.svg) | Scalable app icon and source for both PNGs | `any maskable` |
+| [192x192.png](icons/192x192.png) | Apple touch icon in `index.html` and PWA | `any` (default) |
+| [512x512.png](icons/512x512.png) | Home screens and launchers | `any maskable` |
+
+These icons and the manifest belong to `index.html`. The embedded FAZ version uses separate branding.
+
 ## White-Label / Custom Deployments
 
 Besides the public version, Wortsel has also been adapted as a white-label solution.\

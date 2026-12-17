@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 316" fill="#6AAA64">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#6AAA64">
     <title>Wortsel</title>
-    <rect x="21" y="21" width="50" height="50" rx="4"/>
-    <rect x="245" y="21" width="50" height="50" rx="4"/>
-    <rect x="21" y="77" width="50" height="50" rx="4"/>
-    <rect x="245" y="77" width="50" height="50" rx="4"/>
-    <rect x="21" y="133" width="50" height="50" rx="4"/>
-    <rect x="133" y="133" width="50" height="50" rx="4"/>
-    <rect x="245" y="133" width="50" height="50" rx="4"/>
-    <rect x="21" y="189" width="50" height="50" rx="4"/>
-    <rect x="93.8" y="189" width="50" height="50" rx="4"/>
-    <rect x="172.2" y="189" width="50" height="50" rx="4"/>
-    <rect x="245" y="189" width="50" height="50" rx="4"/>
-    <rect x="57.4" y="245" width="50" height="50" rx="4"/>
-    <rect x="208.6" y="245" width="50" height="50" rx="4"/>
+    <rect x="0" y="0" width="3" height="2.8" rx="0.25"/>
+    <rect x="13" y="0" width="3" height="2.8" rx="0.25"/>
+    <rect x="0" y="3.3" width="3" height="2.8" rx="0.25"/>
+    <rect x="13" y="3.3" width="3" height="2.8" rx="0.25"/>
+    <rect x="0" y="6.6" width="3" height="2.8" rx="0.25"/>
+    <rect x="6.5" y="6.6" width="3" height="2.8" rx="0.25"/>
+    <rect x="13" y="6.6" width="3" height="2.8" rx="0.25"/>
+    <rect x="0" y="9.9" width="3" height="2.8" rx="0.25"/>
+    <rect x="4" y="9.9" width="3" height="2.8" rx="0.25"/>
+    <rect x="9" y="9.9" width="3" height="2.8" rx="0.25"/>
+    <rect x="13" y="9.9" width="3" height="2.8" rx="0.25"/>
+    <rect x="2" y="13.2" width="3" height="2.8" rx="0.25"/>
+    <rect x="11" y="13.2" width="3" height="2.8" rx="0.25"/>
 </svg>
