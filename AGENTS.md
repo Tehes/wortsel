@@ -5,6 +5,21 @@ It is binding. When in doubt, choose the most conservative option and change les
 
 ---
 
+## Project-Specific Guidelines
+
+- If a `GUIDELINES.md` exists in the repository root, read it before making changes.
+- Follow its project-specific rules, constraints and documentation requirements.
+  Read referenced documentation when relevant to the task.
+- Project-specific guidelines take precedence over general guidelines in this file.
+- Keep `AGENTS.md` identical across projects using the Starting Template.
+  Put project-specific additions in `GUIDELINES.md`.
+- If recurring project-specific rules, constraints or workflows emerge, proactively suggest
+  creating a `GUIDELINES.md`. Explain its purpose and proposed contents, and obtain approval
+  before creating it.
+- Do not create a `GUIDELINES.md` by default or solely to duplicate existing documentation.
+
+---
+
 ## Core Principles
 
 - **Minimal diffs only**\
@@ -146,6 +161,7 @@ Avoid:
 ## CSS Conventions
 
 - Prefer **CSS custom properties** for colors, spacing, shadows, timing
+- Always use `rem` for explicit font sizes
 - Respect `prefers-color-scheme` when present
 - **Scoped selectors over prefix inflation**
   - Prefer `#container .item` over BEM-style prefixes like `block__element`
@@ -432,13 +448,16 @@ When making changes, always provide:
 
 ### Favicon and App Icon Design
 
-- Keep Wortsel’s green tile W in both SVGs. Adjust spacing separately for each use.
-- Check `icons/favicon.svg` at 16×16 and 32×32 on light and dark backgrounds. Fill the available
-  space and keep the tiles distinct. Link the SVG in `index.html` without a PNG fallback.
-- Give `icons/app-icon.svg` an opaque white background covering the entire square. Leave corners
-  unrounded and keep all tiles inside a centered circle 80% of the icon width in diameter.
-- Export both [app PNGs](README.md#favicon-and-app-icons) directly from the app SVG. Use the
-  192×192 PNG as the Apple touch icon and omit its manifest purpose.
+- Keep the template placeholders transparent. When creating project artwork, design the favicon
+  and app icon separately. They may share a symbol, but adapt its proportions and spacing to each use.
+- **Browser favicon** — Make `favicon.svg` recognizable in small browser tabs. Use a simple
+  silhouette, fill most of the available space, and check contrast against light and dark tabs.
+  Remove fine details that disappear at tab size. Derive any favicon fallback from this artwork.
+- **App icon** — Design `app-icon.svg` for home screens and launchers. Extend an opaque background
+  to all four edges. Keep essential details inside a centered circle with a diameter of 80% of
+  the icon width so different system masks can crop the edges safely. Export both app PNGs from
+  this SVG at the sizes listed in the
+  [Starting Template README](https://github.com/Tehes/startingTemplate/blob/master/README.md#favicons-and-app-icons).
 
 ---
 
