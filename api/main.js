@@ -77,7 +77,7 @@ const candidateWords = [...new Set([...curatedWords, ...additionalWords])];
 
 const PATTERN_SIZE = 243;
 const POW3 = [1, 3, 9, 27, 81];
-const SOLVED_PATTERN = PATTERN_SIZE - 1;
+let openingRange = null;
 
 const clampScore = (value) => {
 	if (!Number.isFinite(value)) return 0;
@@ -112,67 +112,35 @@ const computePatternCode = (guess, solution) => {
 	return code;
 };
 
-const decodePatternCode = (code, out) => {
-	let value = code;
+function filterHardModeCandidates(candidates, guess, code) {
+	const pattern = [];
+	const present = new Set();
 	for (let i = 0; i < 5; i++) {
-		out[i] = value % 3;
-		value = (value / 3) | 0;
-	}
-};
-
-const buildHardModeConstraints = (guesses, patterns, turnIndex) => {
-	const greens = ["", "", "", "", ""];
-	const yellowBans = [new Set(), new Set(), new Set(), new Set(), new Set()];
-	const yellowLetters = new Set();
-	const grayLetters = new Set();
-	const pattern = [0, 0, 0, 0, 0];
-
-	for (let i = 0; i < turnIndex; i++) {
-		const guess = guesses[i];
-		decodePatternCode(patterns[i], pattern);
-		for (let j = 0; j < 5; j++) {
-			const letter = guess[j];
-			const status = pattern[j];
-			if (status === 2) {
-				greens[j] = letter;
-			} else if (status === 1) {
-				yellowLetters.add(letter);
-				yellowBans[j].add(letter);
-			} else {
-				grayLetters.add(letter);
-			}
+		const status = code % 3;
+		code = Math.floor(code / 3);
+		pattern.push(status);
+		// A gray duplicate does not exclude a letter marked green or yellow elsewhere.
+		if (status !== 0) {
+			present.add(guess[i]);
 		}
 	}
 
-	for (const letter of yellowLetters) {
-		grayLetters.delete(letter);
-	}
-	for (let i = 0; i < 5; i++) {
-		if (greens[i]) grayLetters.delete(greens[i]);
-	}
-
-	return { greens, yellowBans, yellowLetters, grayLetters };
-};
-
-const isCandidateAllowed = (word, constraints) => {
-	const { greens, yellowBans, yellowLetters, grayLetters } = constraints;
-
-	for (let i = 0; i < 5; i++) {
-		const green = greens[i];
-		if (green && word[i] !== green) return false;
-		if (yellowBans[i].size && yellowBans[i].has(word[i])) return false;
-	}
-
-	for (const letter of yellowLetters) {
-		if (word.indexOf(letter) === -1) return false;
-	}
-
-	for (const letter of grayLetters) {
-		if (word.indexOf(letter) !== -1) return false;
-	}
-
-	return true;
-};
+	return candidates.filter((word) => {
+		for (let i = 0; i < 5; i++) {
+			const letter = guess[i];
+			if (pattern[i] === 2 && word[i] !== letter) {
+				return false;
+			}
+			if (pattern[i] === 1 && word[i] === letter) {
+				return false;
+			}
+			if (word.includes(letter) !== present.has(letter)) {
+				return false;
+			}
+		}
+		return true;
+	});
+}
 
 const countBuckets = (remaining, guess, bucket) => {
 	bucket.fill(0);
@@ -193,153 +161,77 @@ const entropy = (bucket, n) => {
 	return h;
 };
 
-/*
-analyzeGame is designed as a coaching tool, not a solver.
+function getEntropyRange(solutions, candidates, bucket) {
+	// Both modes start with the same word lists, regardless of the opening guess.
+	if (solutions === curatedWords && openingRange) {
+		return openingRange;
+	}
 
-Key design principles:
-- Reward information quality, not deterministic optimal play.
-- Avoid forcing a single "correct" meta strategy.
-- Separate information-theoretic scoring from human-plausible suggestions.
-- Prefer better alternatives while keeping recommendations non-deterministic.
-- Preserve gameplay constraints (e.g. hard mode).
+	let min = Infinity;
+	let max = -Infinity;
+	for (const word of candidates) {
+		countBuckets(solutions, word, bucket);
+		const value = entropy(bucket, solutions.length);
+		min = Math.min(min, value);
+		max = Math.max(max, value);
+	}
 
-Many implementation choices below reflect product UX decisions,
-not purely mathematical necessities.
-*/
-const analyzeGame = (guesses, patterns, hardMode) => {
-	let remainingSolutions = curatedWords.slice();
+	const range = { min, max };
+	if (solutions === curatedWords) {
+		openingRange = range;
+	}
+	return range;
+}
+
+function analyzeGame(guesses, patterns, hardMode) {
+	let remainingSolutions = curatedWords;
+	let guessCandidates = candidateWords;
 	const luckScores = [];
 	const efficiencyScores = [];
-	const attempts = [];
 	const bucket = new Uint16Array(PATTERN_SIZE);
 
 	for (let i = 0; i < guesses.length; i++) {
 		const guess = guesses[i];
 		const observed = patterns[i];
 		const n = remainingSolutions.length;
-
-		if (!n) return { error: "no candidates" };
+		if (!n) {
+			return { error: "no candidates" };
+		}
 
 		countBuckets(remainingSolutions, guess, bucket);
-
-		const guessEntropy = entropy(bucket, n);
 		const expectedBucket = bucket.reduce((sum, count) => sum + count * count, 0) / n;
-		const actualBucket = bucket[observed];
-		const luck = 50 + 50 * (expectedBucket - actualBucket) / expectedBucket;
-		// Luck score is clamped to [0, 100].
-		// Extreme outcomes are intentional: very good or very bad buckets
-		// should be reflected clearly rather than softened.
-		// Luck measures deviation from expectation, not player skill.
-		const luckScore = clampScore(luck);
-		luckScores.push(luckScore);
+		const luck = 50 + 50 * (expectedBucket - bucket[observed]) / expectedBucket;
+		luckScores.push(clampScore(luck));
 
-		// Efficiency is evaluated against the full guess candidate set
-		// (information-theoretic perspective).
-		// However, recommendation candidates prioritize remaining solutions
-		// for plausibility. This separates "information quality" from
-		// "human-like solution candidates" intentionally.
-		let turnConstraints = null;
-		let guessCandidates = candidateWords;
-		if (hardMode) {
-			// In hard mode, guess candidates are restricted to words
-			// consistent with previous feedback. This mirrors actual gameplay
-			// constraints so Efficiency is evaluated under the same rules
-			// the player is operating with.
-			turnConstraints = buildHardModeConstraints(guesses, patterns, i);
-			guessCandidates = candidateWords.filter((word) =>
-				isCandidateAllowed(word, turnConstraints)
-			);
-			if (!guessCandidates.length) return { error: "no candidates" };
-		}
-
-		let replacementCandidates = hardMode && turnConstraints
-			? remainingSolutions.filter((word) => isCandidateAllowed(word, turnConstraints))
-			: remainingSolutions;
-		if (!replacementCandidates.length) {
-			replacementCandidates = hardMode && turnConstraints
-				? additionalWords.filter((word) => isCandidateAllowed(word, turnConstraints))
-				: additionalWords;
-		}
-		if (!replacementCandidates.length) {
-			replacementCandidates = guessCandidates;
-		}
-
-		let maxEntropy = -Infinity;
-		let minEntropy = Infinity;
-		for (let c = 0; c < guessCandidates.length; c++) {
-			countBuckets(remainingSolutions, guessCandidates[c], bucket);
-			const eCand = entropy(bucket, n);
-			if (eCand > maxEntropy) maxEntropy = eCand;
-			if (eCand < minEntropy) minEntropy = eCand;
-		}
-
-		const BETTER_EPSILON = 1e-12;
-		const scoredCandidates = [];
-		for (let c = 0; c < replacementCandidates.length; c++) {
-			countBuckets(remainingSolutions, replacementCandidates[c], bucket);
-			const eCand = entropy(bucket, n);
-
-			scoredCandidates.push({ word: replacementCandidates[c], entropy: eCand });
-		}
-		scoredCandidates.sort((a, b) => b.entropy - a.entropy);
-		const topLimit = Math.min(20, scoredCandidates.length);
-		const topCandidates = scoredCandidates.slice(0, topLimit);
-		const betterCandidates = topCandidates.filter((cand) =>
-			cand.entropy > guessEntropy + BETTER_EPSILON
-		);
-		let betterWord = null;
-		let betterWordE = null;
-		if (betterCandidates.length) {
-			// We intentionally select a random word from the top 20 entropy candidates.
-			// The goal is to avoid deterministic "always-the-same" recommendations
-			// (especially for the opener) and prevent meta play.
-			// This function is meant for coaching, not for producing a single optimal move.
-			const chosen = betterCandidates[Math.floor(Math.random() * betterCandidates.length)];
-			betterWord = chosen.word;
-			if (maxEntropy !== minEntropy) {
-				const effBetter = 100 * (chosen.entropy - minEntropy) / (maxEntropy - minEntropy);
-				betterWordE = Math.round(clampScore(effBetter));
-			}
-		}
-
-		const solvedThisTurn = observed === SOLVED_PATTERN;
-
-		let eff = null;
-		if (maxEntropy === minEntropy) {
-			if (n === 1 && guess !== remainingSolutions[0]) {
-				eff = 0;
+		// A forced solution only affects efficiency if the player misses it.
+		if (n === 1) {
+			if (guess !== remainingSolutions[0]) {
+				efficiencyScores.push(0);
 			}
 		} else {
-			eff = 100 * (guessEntropy - minEntropy) / (maxEntropy - minEntropy);
-		}
-		let turnEff = null;
-		if (eff !== null) {
-			const effScore = clampScore(eff);
-			efficiencyScores.push(effScore);
-			turnEff = Math.round(effScore);
+			const guessEntropy = entropy(bucket, n);
+			const { min, max } = getEntropyRange(remainingSolutions, guessCandidates, bucket);
+			if (max !== min) {
+				efficiencyScores.push(clampScore(100 * (guessEntropy - min) / (max - min)));
+			}
 		}
 
-		remainingSolutions = remainingSolutions.filter(
-			(solution) => computePatternCode(guess, solution) === observed,
-		);
-
-		attempts.push({
-			E: turnEff,
-			L: Math.round(luckScore),
-			remainingSolutions: solvedThisTurn ? 0 : remainingSolutions.length,
-			betterWord: solvedThisTurn ? null : betterWord,
-			betterWordE: solvedThisTurn ? null : betterWordE,
-		});
+		if (i < guesses.length - 1) {
+			remainingSolutions = remainingSolutions.filter(
+				(solution) => computePatternCode(guess, solution) === observed,
+			);
+			if (hardMode) {
+				guessCandidates = filterHardModeCandidates(guessCandidates, guess, observed);
+			}
+		}
 	}
 
 	const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
-
 	return {
 		E: Math.round(average(efficiencyScores)),
 		L: Math.round(average(luckScores)),
-		attempts,
 	};
-};
+}
 
 const totalFromValue = (value) => {
 	const total = value?.total;
