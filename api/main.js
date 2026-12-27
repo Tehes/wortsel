@@ -34,7 +34,7 @@ const withCORS = (req, res) => {
 // Normalize to keep Ä/Ö/Ü stable and uppercase
 const norm = (s) => (s ?? "").toString().trim().toUpperCase().normalize("NFC");
 
-// Bump both import URL versions after publishing updated word lists to GitHub Pages.
+// Update both import URLs and OPENING_RANGE together after publishing new word lists.
 let curatedWords = [];
 let curatedWordsError = null;
 try {
@@ -77,7 +77,13 @@ const candidateWords = [...new Set([...curatedWords, ...additionalWords])];
 
 const PATTERN_SIZE = 243;
 const POW3 = [1, 3, 9, 27, 81];
-let openingRange = null;
+
+// Recalculate with getEntropyRange(curatedWords, candidateWords, new Uint16Array(PATTERN_SIZE)).
+const OPENING_RANGE = {
+	wordListVersion: "2026-09-08-v2",
+	min: 1.9331875889346424,
+	max: 5.870773417017802,
+};
 
 const clampScore = (value) => {
 	if (!Number.isFinite(value)) return 0;
@@ -162,11 +168,6 @@ const entropy = (bucket, n) => {
 };
 
 function getEntropyRange(solutions, candidates, bucket) {
-	// Both modes start with the same word lists, regardless of the opening guess.
-	if (solutions === curatedWords && openingRange) {
-		return openingRange;
-	}
-
 	let min = Infinity;
 	let max = -Infinity;
 	for (const word of candidates) {
@@ -176,11 +177,7 @@ function getEntropyRange(solutions, candidates, bucket) {
 		max = Math.max(max, value);
 	}
 
-	const range = { min, max };
-	if (solutions === curatedWords) {
-		openingRange = range;
-	}
-	return range;
+	return { min, max };
 }
 
 function analyzeGame(guesses, patterns, hardMode) {
@@ -210,7 +207,9 @@ function analyzeGame(guesses, patterns, hardMode) {
 			}
 		} else {
 			const guessEntropy = entropy(bucket, n);
-			const { min, max } = getEntropyRange(remainingSolutions, guessCandidates, bucket);
+			const { min, max } = i === 0
+				? OPENING_RANGE
+				: getEntropyRange(remainingSolutions, guessCandidates, bucket);
 			if (max !== min) {
 				efficiencyScores.push(clampScore(100 * (guessEntropy - min) / (max - min)));
 			}
