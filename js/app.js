@@ -12,7 +12,7 @@ import { initServiceWorker } from "./service-worker-registration.js";
  * - AUTO_RELOAD_ON_SW_UPDATE: reload page once after an update
  -------------------------------------------------------------------------------------------------- */
 const USE_SERVICE_WORKER = true;
-const SERVICE_WORKER_VERSION = "2026-12-18-v1";
+const SERVICE_WORKER_VERSION = "2026-12-28-v1";
 const AUTO_RELOAD_ON_SW_UPDATE = false;
 
 /* --------------------------------------------------------------------------------------------------
@@ -206,7 +206,8 @@ if (tokenParam !== null) {
 /* --------------------------------------------------------------------------------------------------
  * Remote least-played endpoint
  ---------------------------------------------------------------------------------------------------*/
-const NEXT_ENDPOINT = "https://wortsel.tehes.deno.net/next-batch";
+const API_BASE = "https://wortsel.tehes.workers.dev";
+const NEXT_ENDPOINT = `${API_BASE}/next-batch`;
 const NEXT_QUEUE_KEY = "wortsel_nextQueue";
 
 // Controller for current /next-batch request so we can cancel it on reset
@@ -1012,7 +1013,7 @@ function normalizeWord(s) {
 async function postCommunityStats({ solution, attempts }) {
 	try {
 		const SOL = normalizeWord(solution);
-		const endpoint = "https://wortsel.tehes.deno.net/stats";
+		const endpoint = `${API_BASE}/stats`;
 
 		const res = await fetch(endpoint, {
 			method: "POST",
@@ -1093,7 +1094,7 @@ function renderCommunityStats(dist, { myResult, analysis } = {}) {
 /* --------------------------------------------------------------------------------------------------
  * Post-game analysis (E/L)
  ---------------------------------------------------------------------------------------------------*/
-const ANALYZE_ENDPOINT = "https://wortsel.tehes.deno.net/analyze";
+const ANALYZE_ENDPOINT = `${API_BASE}/analyze`;
 
 function encodePatternFromRow(rowEl) {
 	const cells = rowEl.querySelectorAll(".letter");
