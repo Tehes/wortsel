@@ -20,7 +20,8 @@ Verify that the FAZ deployment can reach the Worker directly before retiring the
 [Deno Deploy](https://docs.deno.com/deploy/) is scheduled to shut down in April 2027.
 
 On 2026-12-28, 2,273,639 game results across 1,271 words were copied from Deno KV to D1.
-The 49 retired words remain available for statistics only. Production D1 is the sole
+The 49 retired words remain available for statistics only. The production-only
+`deno_total` column records each imported total and is ignored by the Worker. D1 is the sole
 source of truth. Do not roll back to the KV writer or retry a stats POST on proxy errors.
 Check for HTTP 200, `X-Wortsel-Backend: cloudflare` and the matching CORS origin.
 
@@ -54,7 +55,8 @@ curl -i 'https://wortsel-test.tehes.workers.dev/stats?solution=FASER'
 - `POST /stats` updates an existing word and returns its distribution in one SQL statement.
   Unknown solution keys are rejected. `GET /stats?all=1` exports only played words.
 - `POST /analyze` uses [analysis.js](analysis.js) and accepts up to six guesses.
-  It runs on the Worker without accessing D1.
+  Each Worker instance builds a shared index of letter patterns from the bundled lists
+  and retains up to 256 normal-mode entropy ranges in memory. Analysis never accesses D1.
 
 ## Database and word lists
 

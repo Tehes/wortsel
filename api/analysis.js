@@ -109,17 +109,82 @@ const entropy = (bucket, n) => {
 	return h;
 };
 
+// Each letter contributes independently to the pattern, including repeated letters.
+// Share its scores across guesses with the same positions, e.g. E in ECKEN and EILEN.
+function buildPatternIndex() {
+	const rows = new Map();
+	const byWord = new Map();
+	const empty = new Uint8Array(curatedWords.length);
+	for (const word of candidateWords) {
+		const parts = [];
+		for (const letter of new Set(word)) {
+			const key = word.split("").map((c) => c === letter ? c : "-").join("");
+			if (!rows.has(key)) {
+				const codes = new Uint8Array(curatedWords.length);
+				for (let i = 0; i < curatedWords.length; i++) {
+					if (curatedWords[i].includes(letter)) {
+						codes[i] = computePatternCode(key, curatedWords[i]);
+					}
+				}
+				rows.set(key, codes);
+			}
+			parts.push(rows.get(key));
+		}
+		while (parts.length < 5) {
+			parts.push(empty);
+		}
+		byWord.set(word, parts);
+	}
+	return byWord;
+}
+
+const patternIndex = buildPatternIndex();
+const solutionIndex = new Map(curatedWords.map((word, i) => [word, i]));
+const recentRanges = new Map();
+
 function getEntropyRange(solutions, candidates, bucket) {
+	const n = solutions.length;
+	const indexes = solutions.map((word) => solutionIndex.get(word));
+	// Only normal mode always has the same guess pool for a given set of solutions.
+	const key = candidates === candidateWords ? indexes.join(",") : null;
+	if (key && recentRanges.has(key)) {
+		return recentRanges.get(key);
+	}
+
+	const terms = new Float64Array(n + 1);
+	let perfect = 0;
+	for (let i = 1; i <= n; i++) {
+		terms[i] = -(i / n) * Math.log2(i / n);
+		perfect += terms[1];
+	}
 	let min = Infinity;
 	let max = -Infinity;
 	for (const word of candidates) {
-		countBuckets(solutions, word, bucket);
-		const value = entropy(bucket, solutions.length);
+		const [a, b, c, d, e] = patternIndex.get(word);
+		bucket.fill(0);
+		for (let i = 0; i < n; i++) {
+			const j = indexes[i];
+			bucket[a[j] + b[j] + c[j] + d[j] + e[j]]++;
+		}
+		let value = 0;
+		for (let i = 0; i < PATTERN_SIZE; i++) {
+			value += terms[bucket[i]];
+		}
 		min = Math.min(min, value);
 		max = Math.max(max, value);
+		// Both extremes are known once one guess groups all solutions and another separates them.
+		if (min === 0 && max === perfect) {
+			break;
+		}
 	}
-
-	return { min, max };
+	const range = { min, max };
+	if (key) {
+		if (recentRanges.size >= 256) {
+			recentRanges.delete(recentRanges.keys().next().value);
+		}
+		recentRanges.set(key, range);
+	}
+	return range;
 }
 
 export function analyzeGame(guesses, patterns, hardMode) {

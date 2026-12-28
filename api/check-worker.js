@@ -53,6 +53,19 @@ async function main() {
 			throw new Error("Analysis differs from the Deno reference");
 		}
 	}
+	// This opening leaves 674 possible solutions and used to hit the Worker CPU limit.
+	const wide = await check("/analyze", {
+		method: "POST",
+		headers: { Origin: origin, "Content-Type": "application/json" },
+		body: JSON.stringify({
+			guesses: ["HOBBY", "FUCHS", "KURVE", "ANGEL"],
+			patterns: [0, 0, 81, 242],
+			hardMode: false,
+		}),
+	});
+	if (wide.E !== 57 || wide.L !== 32) {
+		throw new Error("Analysis of a large solution pool differs from the Deno reference");
+	}
 	console.log("Worker checks passed without writing game results.");
 }
 
