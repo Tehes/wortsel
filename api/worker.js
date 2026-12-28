@@ -10,14 +10,13 @@ const allowedOrigins = new Set([
 
 // Sample across the entire boundary tier, including ties beyond the requested limit.
 const nextQuery = `
-	SELECT word, MIN(total) OVER () AS lowest, COUNT(*) OVER () AS candidates
+	SELECT MIN(total) AS lowest, json_group_array(word) AS choices
 	FROM words
 	WHERE active = 1 AND total <= (
 		SELECT MAX(total) FROM (
 			SELECT total FROM words WHERE active = 1 ORDER BY total LIMIT ?1
 		)
 	)
-	ORDER BY RANDOM() LIMIT ?1
 `;
 
 function reply(origin, body, status = 200) {
@@ -37,15 +36,24 @@ function reply(origin, body, status = 200) {
 }
 
 async function nextWords(db, origin, batch) {
-	const { results } = await db.prepare(nextQuery).bind(batch ? 50 : 1).all();
-	if (!results.length) {
+	const limit = batch ? 50 : 1;
+	const { lowest: total, choices } = await db.prepare(nextQuery).bind(limit).first();
+	const words = JSON.parse(choices);
+	const candidates = words.length;
+	if (!candidates) {
 		return reply(origin, null, 204);
 	}
-	const { word, lowest: total, candidates } = results[0];
-	if (batch) {
-		return reply(origin, { words: results.map((entry) => entry.word), total, candidates });
+
+	// Shuffle only the requested prefix to avoid sorting and recounting the pool in D1.
+	const size = Math.min(limit, candidates);
+	for (let i = 0; i < size; i++) {
+		const j = i + Math.floor(Math.random() * (candidates - i));
+		[words[i], words[j]] = [words[j], words[i]];
 	}
-	return reply(origin, { word, total, candidates });
+	if (batch) {
+		return reply(origin, { words: words.slice(0, size), total, candidates });
+	}
+	return reply(origin, { word: words[0], total, candidates });
 }
 
 function distribution(row) {
