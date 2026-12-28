@@ -2,15 +2,18 @@
 set -eu
 
 cd "$(dirname "$0")"
-config=worker.config.json
+# A bare command must never modify live game statistics.
 if [ "${1:-}" = "--production" ]; then
-    config=worker.production.json
     shift
+elif [ "${1:-}" != "--dry-run" ]; then
+    echo "Usage: sh api/setup-d1.sh --dry-run or --production" >&2
+    exit 1
 fi
+
 database=$(deno eval '
-    const config = JSON.parse(Deno.readTextFileSync(Deno.args[0]));
+    const config = JSON.parse(Deno.readTextFileSync("worker.production.json"));
     console.log(config.env.DB.id);
-' "$config")
+')
 
 # Retired words retain their counters for historical results.
 batch=$(deno eval '
