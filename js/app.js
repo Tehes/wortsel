@@ -12,7 +12,7 @@ import { initServiceWorker } from "./service-worker-registration.js";
  * - AUTO_RELOAD_ON_SW_UPDATE: reload page once after an update
  -------------------------------------------------------------------------------------------------- */
 const USE_SERVICE_WORKER = true;
-const SERVICE_WORKER_VERSION = "2026-12-28-v1";
+const SERVICE_WORKER_VERSION = "2026-12-28-v2";
 const AUTO_RELOAD_ON_SW_UPDATE = false;
 
 /* --------------------------------------------------------------------------------------------------
@@ -214,27 +214,48 @@ const NEXT_QUEUE_KEY = "wortsel_nextQueue";
 let nextFetchController = null;
 
 function storeNextQueue(queue) {
-	if (queue.length) {
-		sessionStorage.setItem(NEXT_QUEUE_KEY, JSON.stringify(queue));
-	} else {
-		sessionStorage.removeItem(NEXT_QUEUE_KEY);
+	try {
+		if (queue.length) {
+			sessionStorage.setItem(NEXT_QUEUE_KEY, JSON.stringify(queue));
+		} else {
+			sessionStorage.removeItem(NEXT_QUEUE_KEY);
+		}
+	} catch {
+		// A blocked cache must not prevent selection from a fresh batch.
 	}
 }
 
-function takeNextQueuedWord() {
+function readNextQueue() {
 	try {
-		const queue = JSON.parse(
-			sessionStorage.getItem(NEXT_QUEUE_KEY) || "[]",
-		);
-
-		const next = queue[0];
-		const rest = queue.slice(1);
-		storeNextQueue(rest);
-
-		return next || null;
+		const raw = sessionStorage.getItem(NEXT_QUEUE_KEY);
+		return raw ? JSON.parse(raw) : null;
 	} catch {
 		return null;
 	}
+}
+
+// A batch can outlive a deployment. Check each word against this client's solutions on use.
+function useNextSolution(queue) {
+	if (!Array.isArray(queue)) {
+		return false;
+	}
+
+	for (const [index, word] of queue.entries()) {
+		if (typeof word !== "string") {
+			continue;
+		}
+		const candidate = word.trim().toLowerCase().normalize("NFC");
+		if (!solutionCandidates.includes(candidate)) {
+			continue;
+		}
+
+		solution = candidate;
+		storeNextQueue(queue.slice(index + 1));
+		return true;
+	}
+
+	storeNextQueue([]);
+	return false;
 }
 
 /* --------------------------------------------------------------------------------------------------
@@ -251,32 +272,22 @@ function getRandomInteger(min, max) {
  * Non-blocking: safe to call and silently falls back on failures or empty responses.
  */
 async function fetchLeastPlayedSolution() {
-	if (viaChallenge) return; // keep challenge solution
-
-	const queued = takeNextQueuedWord();
-	if (queued) {
-		solution = queued.toLowerCase();
+	if (viaChallenge || useNextSolution(readNextQueue())) {
 		return;
 	}
 
-	// Create a controller and expose it globally so resetGame() can abort in-flight requests
 	const ac = new AbortController();
 	nextFetchController = ac;
 	try {
 		const res = await fetch(NEXT_ENDPOINT, { signal: ac.signal });
-		// Non-OK or no content -> keep fallback
-		if (!res.ok || res.status === 204) return;
+		if (!res.ok || res.status === 204) {
+			return;
+		}
 
-		const data = await res.json(); // { words: [...] }
-		const list = data?.words;
-		if (!Array.isArray(list) || list.length === 0) return;
-
-		const nextWord = list[0];
-		const rest = list.slice(1);
-		storeNextQueue(rest);
-
-		// It's safe to set `solution` here: the word is never exposed before submission
-		solution = nextWord.toLowerCase();
+		const data = await res.json();
+		if (!ac.signal.aborted && nextFetchController === ac) {
+			useNextSolution(data?.words);
+		}
 	} catch (e) {
 		if (e?.name === "AbortError") {
 			console.log("[Next] Solution fetch aborted (reset)");
@@ -489,7 +500,8 @@ function handleVirtualKeyFeedback(event) {
 
 function inDatabase(letters) {
 	const entered = letters.map((l) => l.textContent).join("").toLowerCase();
-	return wordSet.has(entered);
+	// A saved game may predate a dictionary change.
+	return entered === solution || wordSet.has(entered);
 }
 
 function colorizeRow(letters) {
