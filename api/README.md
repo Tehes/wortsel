@@ -11,6 +11,23 @@ Each has a separate D1 database in Western Europe. The deployment scripts defaul
 The origin allowlist controls browser access and does not authenticate callers.
 Never submit synthetic game results to production.
 
+## Legacy clients
+
+[main.js](main.js) runs on Deno Deploy at https://wortsel.tehes.deno.net and forwards
+`/next`, `/next-batch`, `/stats` and `/analyze` to the production Worker. Older Wortsel
+clients and the separately hosted FAZ Wörtchen can keep using this address until updated.
+Verify that the FAZ deployment can reach the Worker directly before retiring the proxy.
+[Deno Deploy](https://docs.deno.com/deploy/) is scheduled to shut down in April 2027.
+
+On 2026-12-28, 2,273,639 game results across 1,271 words were copied from Deno KV to D1.
+The 49 retired words remain available for statistics only. Production D1 is the sole
+source of truth. Do not roll back to the KV writer or retry a stats POST on proxy errors.
+Check for HTTP 200, `X-Wortsel-Backend: cloudflare` and the matching CORS origin.
+
+```sh
+curl -i -H "Origin: https://www.faz.net" 'https://wortsel.tehes.deno.net/stats?solution=FASER'
+```
+
 ## Verify the Workers
 
 Run from the repository root with Deno installed.

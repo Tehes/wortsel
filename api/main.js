@@ -28,22 +28,6 @@ function selectHeaders(source, names) {
 
 Deno.serve(async (req) => {
 	const url = new URL(req.url);
-	// Take a final read-only snapshot after all new writes have moved to D1.
-	if (
-		req.method === "GET" && url.pathname === "/stats" && url.searchParams.get("all") === "1" &&
-		url.searchParams.get("source") === "kv"
-	) {
-		using kv = await Deno.openKv();
-		const entries = [];
-		for await (const { key, value } of kv.list({ prefix: ["w"] })) {
-			entries.push({ key, value });
-		}
-		const meta = await kv.get(["meta", "lastUpdate"]);
-		return Response.json({ count: entries.length, lastUpdate: meta.value ?? null, entries }, {
-			headers: { "Cache-Control": "no-store", "X-Wortsel-Backend": "deno-kv" },
-		});
-	}
-
 	if (!paths.has(url.pathname)) {
 		return new Response("Not found", { status: 404 });
 	}
