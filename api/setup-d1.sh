@@ -2,10 +2,15 @@
 set -eu
 
 cd "$(dirname "$0")"
+config=worker.config.json
+if [ "${1:-}" = "--production" ]; then
+    config=worker.production.json
+    shift
+fi
 database=$(deno eval '
-    import config from "./worker.config.json" with { type: "json" };
+    const config = JSON.parse(Deno.readTextFileSync(Deno.args[0]));
     console.log(config.env.DB.id);
-')
+' "$config")
 
 # Retired words retain their counters for historical results.
 batch=$(deno eval '

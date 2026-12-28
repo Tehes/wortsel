@@ -1,0 +1,19 @@
+{
+	"name": "wortsel",
+	"compatibilityDate": "2026-12-28",
+	"workersDev": true,
+	"previewUrls": false,
+	"env": {
+		"DB": { "type": "d1", "id": "ee70a830-2a5a-4ade-ad42-29f2a4ace0d2" }
+	},
+	"manifest": {
+		"type": "complete",
+		"mainModule": "api/worker.js",
+		"modules": {
+			"api/worker.js": { "type": "esm" },
+			"api/analysis.js": { "type": "esm" },
+			"data/curated_words.json": { "type": "text" },
+			"data/additional_words.json": { "type": "text" }
+		}
+	}
+}

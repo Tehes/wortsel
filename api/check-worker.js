@@ -1,5 +1,7 @@
-// Read-only checks against the isolated Worker. The score fixtures use word list 2026-09-08-v2.
-const base = "https://wortsel-test.tehes.workers.dev";
+// Read-only checks against the selected Worker. The score fixtures use word list 2026-09-08-v2.
+const base = Deno.args.includes("--production")
+	? "https://wortsel.tehes.workers.dev"
+	: "https://wortsel-test.tehes.workers.dev";
 const origin = "https://tehes.github.io";
 
 async function check(path, options = {}, expected = 200) {
