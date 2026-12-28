@@ -242,26 +242,46 @@ const emptyDist = () => ({
 	counts: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "fail": 0 },
 });
 
-let cachedTotals = null; // Map(word -> total)
-let totalsCachedAt = 0;
-const TOTALS_TTL_MS = 60_000; // 60 Sekunden
+const cachedTotals = new Map();
+let totalsCachedAt = null;
+let totalsRefresh = null;
+const TOTALS_TTL_MS = 15 * 60_000;
 
 async function getTotalsMap() {
-	const now = Date.now();
-
-	if (cachedTotals && (now - totalsCachedAt) < TOTALS_TTL_MS) {
+	if (totalsCachedAt !== null && Date.now() - totalsCachedAt < TOTALS_TTL_MS) {
 		return cachedTotals;
 	}
 
-	const totals = new Map();
-	for await (const entry of kv.list({ prefix: ["w"] })) {
-		const w = String(entry.key?.[1] ?? "");
-		if (w) totals.set(w, totalFromValue(entry.value));
+	// Share one KV scan across concurrent /next and /next-batch requests.
+	if (totalsRefresh) {
+		return totalsRefresh;
 	}
 
-	cachedTotals = totals;
-	totalsCachedAt = now;
-	return totals;
+	totalsRefresh = refreshTotals();
+	try {
+		return await totalsRefresh;
+	} finally {
+		totalsRefresh = null;
+	}
+}
+
+// A KV scan can return an older count than a concurrent /stats commit.
+function updateCachedTotal(word, total) {
+	cachedTotals.set(word, Math.max(cachedTotals.get(word) ?? 0, total));
+}
+
+async function refreshTotals() {
+	totalsCachedAt = null;
+	cachedTotals.clear();
+	for await (const entry of kv.list({ prefix: ["w"] })) {
+		const w = String(entry.key?.[1] ?? "");
+		if (w) {
+			updateCachedTotal(w, totalFromValue(entry.value));
+		}
+	}
+
+	totalsCachedAt = Date.now();
+	return cachedTotals;
 }
 
 const handlePreflight = (req) => {
@@ -443,10 +463,7 @@ Deno.serve(async (req) => {
 
 			if (result.ok) {
 				stats = data;
-				if (cachedTotals) {
-					const prev = cachedTotals.get(SOL) ?? 0;
-					cachedTotals.set(SOL, prev + 1);
-				}
+				updateCachedTotal(SOL, data.total);
 				success = true;
 			} else {
 				retries++;
